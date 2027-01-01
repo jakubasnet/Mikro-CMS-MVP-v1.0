@@ -263,7 +263,7 @@ HTML;
     $value = static fn(string $html, string $name): string => preg_match('/name="' . $name . '" value="([^"]*)"/', $html, $m) ? $m[1] : '';
 
     [$status, $body] = $http('/');
-    check($status === 200 && str_contains($body, 'Remonty, które') && !str_contains($body, 'data-cms'), 'strona publiczna');
+    check($status === 200 && str_contains($body, 'Elektryk, na którego') && !str_contains($body, 'data-cms'), 'strona publiczna');
     check($http('/oferta.html')[0] === 200 && $http('/oferta')[0] === 200, 'podstrony z .html i bez');
     check($http('/nie-ma')[0] === 404 && $http('/..%2fconfig')[0] === 404, '404 i brak path traversal');
     check($http('/', ['a' => 'b'])[0] === 405, 'strona publiczna tylko GET');

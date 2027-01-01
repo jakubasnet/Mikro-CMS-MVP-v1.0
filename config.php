@@ -1,7 +1,7 @@
 <?php
 // Ustawienia konkretnej strony klienta.
 return [
-    'site_name' => 'Studio Przykład',
+    'site_name' => 'Elektro Przykład',
     // panel tylko przez HTTPS (wyjątek: localhost)
     'require_https' => true,
     'timezone' => 'Europe/Warsaw',

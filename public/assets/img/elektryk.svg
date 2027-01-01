@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#e2e8f0"/>
+  <rect y="500" width="800" height="100" fill="#94a3b8"/>
+  <!-- rozdzielnica -->
+  <rect x="470" y="110" width="240" height="300" rx="12" fill="#f8fafc" stroke="#475569" stroke-width="8"/>
+  <g fill="#334155">
+    <rect x="500" y="150" width="34" height="70" rx="5"/><rect x="546" y="150" width="34" height="70" rx="5"/><rect x="592" y="150" width="34" height="70" rx="5"/><rect x="638" y="150" width="34" height="70" rx="5"/>
+    <rect x="500" y="270" width="34" height="70" rx="5"/><rect x="546" y="270" width="34" height="70" rx="5"/><rect x="592" y="270" width="80" height="70" rx="5"/>
+  </g>
+  <!-- elektryk -->
+  <path d="M190 500V330q0-70 80-70t80 70v170z" fill="#1e293b"/>
+  <circle cx="270" cy="200" r="55" fill="#fcd9b6"/>
+  <path d="M205 190q5-80 65-80t65 80z" fill="#facc15"/>
+  <rect x="190" y="182" width="160" height="16" rx="8" fill="#eab308"/>
+  <path d="M320 310 470 270" stroke="#1e293b" stroke-width="40" stroke-linecap="round" fill="none"/>
+  <circle cx="475" cy="268" r="22" fill="#fcd9b6"/>
+  <rect x="190" y="390" width="160" height="26" fill="#facc15"/>
+</svg>

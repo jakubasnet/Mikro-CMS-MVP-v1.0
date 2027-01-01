@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-cms="seo.title" data-cms-label="Tytuł karty przeglądarki" data-cms-max="70">Oferta – Studio Przykład</title>
-  <meta name="description" content="Zakres usług i przykładowe ceny." data-cms-content="seo.description" data-cms-label="Opis strony" data-cms-max="160">
+  <title data-cms="seo.title" data-cms-label="Tytuł karty przeglądarki" data-cms-max="70">Oferta i cennik – Elektro Przykład</title>
+  <meta name="description" content="Zakres usług elektrycznych i orientacyjny cennik: awarie, instalacje, rozdzielnice, oświetlenie, pomiary." data-cms-content="seo.description" data-cms-label="Opis strony" data-cms-max="160">
   <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="./" data-cms="global.brand" data-cms-label="Nazwa firmy" data-cms-max="30">Studio Przykład</a>
+    <a class="brand" href="./" data-cms="global.brand" data-cms-label="Nazwa firmy" data-cms-max="30">Elektro Przykład</a>
     <nav>
       <a href="./">Start</a>
       <a href="oferta.html">Oferta</a>
@@ -18,20 +18,49 @@
   </header>
 
   <section class="wrap" data-cms-section="Oferta">
-    <h1 data-cms="offer.title" data-cms-label="Nagłówek" data-cms-max="50">Nasza oferta</h1>
+    <h1 data-cms="offer.title" data-cms-label="Nagłówek" data-cms-max="50">Usługi elektryczne</h1>
     <div data-cms-rich="offer.body" data-cms-label="Opis usług" data-cms-max="3000">
-      <p><strong>Łazienki pod klucz</strong> – od projektu po biały montaż.</p>
-      <p><strong>Malowanie i gładzie</strong> – szybko i bez pyłu.</p>
-      <p><strong>Podłogi</strong> – panele, deska, płytki.</p>
+      <p><strong>Awarie</strong> – lokalizacja zwarć, naprawa gniazdek i włączników, wymiana zabezpieczeń.</p>
+      <p><strong>Instalacje</strong> – nowe i modernizowane, w domach, mieszkaniach i lokalach usługowych.</p>
+      <p><strong>Rozdzielnice</strong> – montaż, rozbudowa, wyłączniki różnicowoprądowe i ochrona przeciwprzepięciowa.</p>
+      <p><strong>Oświetlenie i smart home</strong> – lampy, taśmy LED, sterowanie światłem i roletami.</p>
+      <p><strong>Sprzęt AGD</strong> – podłączanie płyt indukcyjnych, piekarników i przepływowych ogrzewaczy wody.</p>
     </div>
+  </section>
+
+  <section class="wrap" data-cms-section="Cennik">
+    <h2 data-cms="price.title" data-cms-label="Nagłówek cennika" data-cms-max="50">Orientacyjny cennik</h2>
+    <table class="prices">
+      <tr>
+        <td data-cms="price.visit_name" data-cms-label="Pozycja 1 – usługa" data-cms-max="60">Dojazd i diagnoza usterki</td>
+        <td data-cms="price.visit_value" data-cms-label="Pozycja 1 – cena" data-cms-max="20">od 150 zł</td>
+      </tr>
+      <tr>
+        <td data-cms="price.socket_name" data-cms-label="Pozycja 2 – usługa" data-cms-max="60">Montaż gniazdka lub włącznika</td>
+        <td data-cms="price.socket_value" data-cms-label="Pozycja 2 – cena" data-cms-max="20">od 60 zł</td>
+      </tr>
+      <tr>
+        <td data-cms="price.hob_name" data-cms-label="Pozycja 3 – usługa" data-cms-max="60">Podłączenie płyty indukcyjnej</td>
+        <td data-cms="price.hob_value" data-cms-label="Pozycja 3 – cena" data-cms-max="20">od 150 zł</td>
+      </tr>
+      <tr>
+        <td data-cms="price.panel_name" data-cms-label="Pozycja 4 – usługa" data-cms-max="60">Wymiana rozdzielnicy</td>
+        <td data-cms="price.panel_value" data-cms-label="Pozycja 4 – cena" data-cms-max="20">od 900 zł</td>
+      </tr>
+      <tr>
+        <td data-cms="price.check_name" data-cms-label="Pozycja 5 – usługa" data-cms-max="60">Pomiary z protokołem (mieszkanie)</td>
+        <td data-cms="price.check_value" data-cms-label="Pozycja 5 – cena" data-cms-max="20">od 250 zł</td>
+      </tr>
+    </table>
+    <p data-cms="price.note" data-cms-label="Uwaga pod cennikiem" data-cms-max="200">Podane ceny nie obejmują materiałów. Dokładną wycenę podajemy przed rozpoczęciem prac.</p>
   </section>
 
   <section class="wrap" data-cms-section="Zdjęcia">
     <h2 data-cms="offer.gallery_title" data-cms-label="Nagłówek nad zdjęciami" data-cms-max="50">Jak pracujemy</h2>
     <!-- data-cms-max-items pozwala właścicielowi dodawać i usuwać zdjęcia -->
     <ul class="grid" data-cms-gallery="offer.gallery" data-cms-label="Zdjęcia z prac" data-cms-size="600x450" data-cms-min-items="1" data-cms-max-items="9">
-      <li><img src="assets/img/work1.svg" alt="Układanie płytek"></li>
-      <li><img src="assets/img/work2.svg" alt="Malowanie ścian"></li>
+      <li><img src="assets/img/rozdzielnica.svg" alt="Montaż rozdzielnicy"></li>
+      <li><img src="assets/img/oswietlenie.svg" alt="Montaż oświetlenia"></li>
     </ul>
   </section>
 
@@ -40,7 +69,7 @@
       <a href="tel:+48600100200" data-cms="global.phone" data-cms-label="Telefon">+48 600 100 200</a> ·
       <a href="mailto:biuro@example.com" data-cms="global.email" data-cms-label="E-mail">biuro@example.com</a>
     </p>
-    <p data-cms="global.footer" data-cms-label="Tekst w stopce" data-cms-max="100">© Studio Przykład. Wszelkie prawa zastrzeżone.</p>
+    <p data-cms="global.footer" data-cms-label="Tekst w stopce" data-cms-max="100">© Elektro Przykład. Wszelkie prawa zastrzeżone.</p>
   </footer>
 </body>
 </html>
