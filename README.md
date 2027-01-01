@@ -15,7 +15,15 @@ PHP 8.2+ z rozszerzeniem **gd** (zalecane też **exif** – obraca zdjęcia z te
 
 ## Uruchomienie lokalne
 
-Włącz w `php.ini` linie `extension=gd`, `extension=exif` i `extension=openssl` (na Windows: skopiuj `php.ini-development` jako `php.ini` obok `php.exe` i ustaw też `extension_dir = "ext"`).
+Przed uruchomieniem włącz rozszerzenia PHP w pliku `php.ini`:
+
+- `gd` – wymagane do przetwarzania i przycinania zdjęć,
+- `exif` – zalecane; pomaga poprawnie obracać zdjęcia z telefonu,
+- `openssl` – potrzebne do bezpiecznego połączenia z serwerem pocztowym.
+
+Na Windows, jeśli nie masz jeszcze `php.ini`, skopiuj `php.ini-development` z folderu PHP, umieść kopię obok `php.exe` i nazwij ją `php.ini`. W tym pliku usuń początkowy średnik z ustawień rozszerzeń, np. zmień `;extension=gd` na `extension=gd`. Włącz też `extension_dir = "ext"` (usuń średnik, jeśli jest zakomentowane).
+
+Możesz sprawdzić, którego pliku konfiguracyjnego używa PHP, poleceniem `php --ini`, a załadowane rozszerzenia poleceniem `php -m`.
 
 ```powershell
 php bin\cms.php user:create klient      # wypisze wylosowane hasło
