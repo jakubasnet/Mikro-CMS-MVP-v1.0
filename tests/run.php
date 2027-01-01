@@ -6,7 +6,10 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use Cms\Admin;
 use Cms\Auth;
+use Cms\ContactForm;
 use Cms\Images;
+use Cms\Mailer;
+use Cms\Messages;
 use Cms\Site;
 use Cms\Store;
 use Cms\Template;
@@ -168,9 +171,34 @@ HTML;
     check(throwsUserError(fn() => $auth->verify('jan', 'bardzo-dobre-haslo', '2.2.2.2')), 'blokada po 5 próbach');
     check($auth->verify('jan', 'bardzo-dobre-haslo', '3.3.3.3'), 'blokada dotyczy adresu IP atakującego');
 
+    // --- Formularz kontaktowy ----------------------------------------------
+    mkdir($tmp . '/formsite/templates', 0777, true);
+    $formSite = new Site(['history_limit' => 5, 'contact_recipient' => '', 'messages_retention_days' => 90], $tmp . '/formsite');
+    $contact = new ContactForm($formSite);
+    $formHtml = '<p data-cms-form-success hidden>Ok</p><form id="f" action="/x" data-cms-form="contact"><p data-cms-form-error hidden></p>'
+        . '<input name="name"><input type="email" name="email"><textarea name="message"></textarea><input type="checkbox" name="consent"></form>';
+    check(ContactForm::problems($formHtml) === [] && count(ContactForm::problems('<form data-cms-form="contact"><input name="name"></form>')) === 3, 'check: wymagane pola formularza');
+    $shown = $contact->decorate($formHtml, 'kontakt', ['success' => false, 'errors' => ['Błąd <x>'], 'values' => ['name' => '"><script>', 'message' => '</textarea><script>', 'consent' => '1']]);
+    check(!str_contains($shown, '<script>') && str_contains($shown, 'checked="checked"') && str_contains($shown, '<p>Błąd &lt;x&gt;</p>'), 'formularz: wartości i błędy escapowane');
+    check(str_contains($shown, 'action="#f"') && str_contains($shown, 'method="post"') && !str_contains($shown, 'data-cms') && str_contains($shown, '<p hidden="hidden">Ok</p>'), 'formularz: atrybuty i ukryty komunikat');
+
+    $inbox = new Messages($tmp . '/messages', 90);
+    $inbox->add(['name' => 'nowa']);
+    file_put_contents($tmp . '/messages/20200101-000000-aaaaaaaa.json', '{"name":"stara"}');
+    check(array_column($inbox->all(), 'name') === ['nowa'] && !is_file($tmp . '/messages/20200101-000000-aaaaaaaa.json'), 'stare wiadomości są usuwane');
+    check(!$inbox->delete('../users'), 'brak path traversal przy usuwaniu wiadomości');
+
+    file_put_contents($tmp . '/mail-remote.php', '<?php return ["host" => "smtp.example.com", "secure" => ""];');
+    try {
+        (new Mailer($tmp . '/mail-remote.php'))->send('a@example.com', 's', 'b');
+        check(false, 'SMTP bez szyfrowania na zdalny serwer');
+    } catch (RuntimeException $e) {
+        check(str_contains($e->getMessage(), 'szyfrowania'), 'SMTP bez szyfrowania na zdalny serwer odrzucony');
+    }
+
     // --- HTTP: pełna ścieżka na kopii projektu ----------------------------
     $app = $tmp . '/app';
-    foreach (['src', 'templates', 'public/admin/assets', 'public/assets/img', 'public/uploads', 'storage'] as $dir) {
+    foreach (['src', 'src/vendor/phpmailer', 'templates', 'public/admin/assets', 'public/assets/img', 'public/uploads', 'storage'] as $dir) {
         mkdir("$app/$dir", 0777, true);
         foreach (glob("$root/$dir/*") ?: [] as $file) {
             if (is_file($file) && !str_starts_with($dir, 'storage') && $dir !== 'public/uploads') {
@@ -178,9 +206,14 @@ HTML;
             }
         }
     }
-    foreach (['config.php', 'public/index.php', 'public/admin/index.php'] as $file) {
+    foreach (['public/index.php', 'public/admin/index.php'] as $file) {
         copy("$root/$file", "$app/$file");
     }
+    file_put_contents("$app/config.php", '<?php return ["site_name" => "Studio Przykład", "contact_recipient" => "wlasciciel@example.com"];');
+    $smtpPort = random_int(40001, 55000);
+    $smtpConfig = static fn(int $p): string => "<?php return ['host' => '127.0.0.1', 'port' => $p, 'secure' => '', 'from' => 'formularz@example.com'];";
+    file_put_contents("$app/storage/mail.php", $smtpConfig($smtpPort));
+    $sink = proc_open([PHP_BINARY, "$root/tests/smtp-sink.php", (string) $smtpPort, "$tmp/mail.eml"], [], $sinkPipes);
     (Site::load($app))->auth()->setPassword('klient', 'haslo-testowe-123');
 
     $port = random_int(20000, 40000);
@@ -302,7 +335,77 @@ HTML;
 
     $http('/admin/?a=logout', ['csrf' => $csrf]);
     check(str_contains($http('/admin/')[1], 'action="?a=login"'), 'wylogowanie');
+
+    // formularz kontaktowy przez HTTP i SMTP
+    $cookie = '';
+    [, $body, $headers] = $http('/kontakt');
+    check(str_contains($body, 'name="_cms_token"') && str_contains($body, 'method="post"') && !str_contains($body, 'data-cms') && str_contains($headers, 'no-store'), 'formularz na stronie');
+    check(!str_contains($headers, 'Set-Cookie'), 'strona publiczna bez ciasteczek');
+    $forms = new ContactForm(Site::load($app));
+    $message = static fn(array $override = []): array => $override + [
+        '_cms_form' => 'contact', '_cms_token' => $forms->token('kontakt', time() - 10), '_cms_extra' => '',
+        'name' => 'Józef Żółć', 'email' => 'jozef@example.com', 'phone' => '600 100 200',
+        'message' => 'Proszę o wycenę <b>łazienki</b>', 'consent' => '1',
+    ];
+    $stored = static fn(): array => array_map(
+        static fn(string $f): array => json_decode((string) file_get_contents($f), true),
+        glob("$app/storage/messages/*.json") ?: []
+    );
+
+    [$status, $body] = $http('/kontakt', $message(['_cms_token' => $forms->token('kontakt', time())]));
+    check($status === 422 && str_contains($body, 'Wysłano bardzo szybko') && str_contains($body, 'value="Józef Żółć"'), 'zbyt szybkie wysłanie zachowuje dane');
+    check($http('/kontakt', $message(['_cms_token' => (time() - 10) . '.falszywy']))[0] === 422, 'fałszywy token');
+    check($http('/kontakt', $message(['consent' => '']))[0] === 422, 'wymagana zgoda');
+    check($http('/kontakt', $message(['email' => 'zle']))[0] === 422, 'wymagany poprawny e-mail');
+    [$status] = $http('/kontakt', $message(['_cms_extra' => 'spam']));
+    check($status === 303 && $stored() === [], 'pułapka na boty: nic nie zapisano');
+    $cookie = 'x=1';
+    check($http('/oferta', $message())[0] === 405, 'POST tylko na podstronie z formularzem');
+    $cross = stream_context_create(['http' => ['method' => 'POST', 'ignore_errors' => true, 'follow_location' => 0,
+        'header' => "Content-Type: application/x-www-form-urlencoded\r\nOrigin: https://zly.example", 'content' => http_build_query($message())]]);
+    file_get_contents("http://127.0.0.1:$port/kontakt", false, $cross);
+    check(str_contains(http_get_last_response_headers()[0], '422') && $stored() === [], 'wysłanie z obcej strony odrzucone');
+
+    [$status, , $headers] = $http('/kontakt', $message(['name' => "Józef\r\nBcc: ofiara@example.com"]));
+    check($status === 303 && str_contains($headers, 'Location: ?sent=1#formularz'), 'przekierowanie po wysłaniu');
+    clearstatcache();
+    $mail = (string) @file_get_contents("$tmp/mail.eml");
+    check(str_contains($mail, 'To: wlasciciel@example.com') && str_contains($mail, 'jozef@example.com') && str_contains($mail, 'Proszę o wycenę'), 'e-mail dotarł do właściciela');
+    check(preg_match('/^Bcc:/mi', $mail) === 0 && preg_match('/^Reply-To: .*jozef@example\.com/msi', $mail) === 1, 'brak wstrzyknięcia nagłówków, jest Reply-To');
+    check(count($stored()) === 1 && $stored()[0]['sent'] === true, 'kopia wiadomości oznaczona jako wysłana');
+    [, $body] = $http('/kontakt?sent=1');
+    check(preg_match('/<p class="notice success">Dziękujemy!/', $body) === 1, 'komunikat po wysłaniu');
+
+    proc_terminate($sink);
+    proc_close($sink);
+    $sink = null;
+    check($http('/kontakt', $message(['message' => 'bez serwera']))[0] === 303, 'awaria SMTP nie gubi wiadomości');
+    check(count(array_filter($stored(), static fn(array $m): bool => !$m['sent'])) === 1, 'oznaczenie niewysłanej');
+    for ($i = 0; $i < 3; $i++) {
+        $http('/kontakt', $message());
+    }
+    [$status, $body] = $http('/kontakt', $message());
+    check($status === 422 && str_contains($body, 'zbyt wiele wiadomości') && count($stored()) === 5, 'limit wiadomości z jednego IP');
+
+    $cookie = '';
+    check(!str_contains($http('/admin/?a=messages')[1], 'Józef'), 'wiadomości tylko po zalogowaniu');
+    [, $body] = $http('/admin/');
+    $http('/admin/?a=login', ['csrf' => $value($body, 'csrf'), 'user' => 'klient', 'password' => 'haslo-testowe-123']);
+    check(str_contains($http('/admin/')[1], 'nie udało się wysłać'), 'ostrzeżenie o niewysłanych na pulpicie');
+    [, $body] = $http('/admin/?a=messages');
+    check(str_contains($body, 'Proszę o wycenę &lt;b&gt;') && str_contains($body, 'Nie wysłano'), 'lista wiadomości, treść escapowana');
+    $id = $value($body, 'id');
+    $http('/admin/?a=message_delete', ['id' => $id]);
+    check(count($stored()) === 5, 'usuwanie wymaga CSRF');
+    [, $body] = $http('/admin/?a=messages');
+    $http('/admin/?a=message_delete', ['csrf' => $value($body, 'csrf'), 'id' => $id]);
+    clearstatcache();
+    check(count($stored()) === 4, 'usunięcie wiadomości');
 } finally {
+    if (isset($sink) && is_resource($sink)) {
+        proc_terminate($sink);
+        proc_close($sink);
+    }
     if (is_resource($server)) {
         proc_terminate($server);
         proc_close($server);

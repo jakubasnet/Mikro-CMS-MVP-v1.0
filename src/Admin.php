@@ -60,8 +60,18 @@ final class Admin
         match ($action) {
             'edit' => $this->edit(self::input($_GET, 'page'), self::input($_GET, 'tab')),
             'account' => $this->show('Zmiana hasła', View::account($this->auth->csrfToken())),
+            'messages' => $this->messages(),
             default => $this->dashboard(),
         };
+    }
+
+    private function messages(): void
+    {
+        $this->show('Wiadomości z formularza', View::messages(
+            $this->site->messages()->all(),
+            $this->auth->csrfToken(),
+            (int) $this->site->config['messages_retention_days']
+        ));
     }
 
     private function post(string $action): void
@@ -79,6 +89,11 @@ final class Admin
         }
         if ($action === 'password') {
             $this->password();
+        }
+        if ($action === 'message_delete') {
+            $deleted = $this->site->messages()->delete(self::input($_POST, 'id'));
+            $this->flash($deleted ? 'ok' : 'error', $deleted ? 'Wiadomość usunięta.' : 'Nie ma takiej wiadomości.');
+            $this->redirect('?a=messages');
         }
 
         $scope = self::input($_POST, 'page');
@@ -146,7 +161,16 @@ final class Admin
         foreach ($this->site->pages() as $slug) {
             $pages[$slug] = $this->pageName($slug);
         }
-        $this->show('Twoja strona', View::dashboard($pages, (bool) $this->site->fields(Site::GLOBAL)));
+        $messages = $this->site->messages()->all();
+        $inbox = null;
+        if ($messages || $this->site->hasForm()) {
+            $inbox = [
+                'total' => count($messages),
+                'unsent' => count(array_filter($messages, static fn(array $m): bool => empty($m['sent']))),
+                'ready' => $this->site->mailer()->isConfigured() && $this->site->config['contact_recipient'] !== '',
+            ];
+        }
+        $this->show('Twoja strona', View::dashboard($pages, (bool) $this->site->fields(Site::GLOBAL), $inbox));
     }
 
     /**

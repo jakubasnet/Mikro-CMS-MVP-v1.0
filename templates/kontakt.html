@@ -27,6 +27,24 @@
     <p>E-mail: <a href="mailto:biuro@example.com" data-cms="global.email" data-cms-label="E-mail">biuro@example.com</a></p>
   </section>
 
+  <section class="wrap" data-cms-section="Formularz kontaktowy">
+    <h2 data-cms="contact.form_title" data-cms-label="Nagłówek formularza" data-cms-max="50">Napisz do nas</h2>
+    <p class="notice success" data-cms-form-success data-cms="contact.success" data-cms-label="Komunikat po wysłaniu" data-cms-max="150" hidden>Dziękujemy! Odezwiemy się najszybciej, jak to możliwe.</p>
+    <!-- CMS sam dodaje zabezpieczenia; nazwy pól (name) muszą zostać takie jak tutaj -->
+    <form class="contact-form" id="formularz" data-cms-form="contact">
+      <p class="notice error" data-cms-form-error hidden></p>
+      <label>Imię i nazwisko<input type="text" name="name" autocomplete="name"></label>
+      <label>E-mail<input type="email" name="email" autocomplete="email"></label>
+      <label>Telefon (opcjonalnie)<input type="tel" name="phone" autocomplete="tel"></label>
+      <label>Wiadomość<textarea name="message" rows="6"></textarea></label>
+      <label class="consent">
+        <input type="checkbox" name="consent" value="1">
+        <span data-cms="contact.consent" data-cms-label="Treść zgody" data-cms-max="300">Wyrażam zgodę na przetwarzanie moich danych w celu odpowiedzi na wiadomość.</span>
+      </label>
+      <button class="button" type="submit" data-cms="contact.form_button" data-cms-label="Napis na przycisku" data-cms-max="30">Wyślij wiadomość</button>
+    </form>
+  </section>
+
   <footer data-cms-section="Stopka">
     <p data-cms="global.footer" data-cms-label="Tekst w stopce" data-cms-max="100">© Studio Przykład. Wszelkie prawa zastrzeżone.</p>
   </footer>

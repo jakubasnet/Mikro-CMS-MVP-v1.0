@@ -13,4 +13,8 @@ return [
     'session_lifetime' => 28800,
     // CSP strony publicznej; zaostrz pod konkretny projekt
     'public_csp' => "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+    // formularz kontaktowy: adres właściciela (dane skrzynki SMTP w storage/mail.php)
+    'contact_recipient' => '',
+    // po ilu dniach usuwać kopie wiadomości z panelu
+    'messages_retention_days' => 90,
 ];

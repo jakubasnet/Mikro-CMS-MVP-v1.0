@@ -59,6 +59,7 @@ button.link { background: none; border: 0; padding: 0; text-decoration: underlin
 .gallery .card { margin: 0; }
 .actions { display: flex; gap: 10px; justify-content: space-between; }
 .version { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eceef2; }
+.message { overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
   .image { grid-template-columns: 1fr; }

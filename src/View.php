@@ -59,10 +59,22 @@ final class View
             . '<button class="primary">Zmień hasło</button></form>';
     }
 
-    /** @param array<string, string> $pages */
-    public static function dashboard(array $pages, bool $hasGlobal): string
+    /**
+     * @param array<string, string> $pages
+     * @param array{total: int, unsent: int, ready: bool}|null $inbox  null, gdy strona nie ma formularza
+     */
+    public static function dashboard(array $pages, bool $hasGlobal, ?array $inbox = null): string
     {
-        $html = '<p>Wybierz, co chcesz zmienić. Możesz edytować teksty i zdjęcia – układ strony pozostaje bez zmian.</p><div class="tiles">';
+        $html = '';
+        if ($inbox && !$inbox['ready']) {
+            $html .= '<div class="flash error">Wysyłka e-maili z formularza nie jest skonfigurowana. Wiadomości znajdziesz tylko w panelu – powiadom administratora strony.</div>';
+        } elseif ($inbox && $inbox['unsent']) {
+            $html .= '<div class="flash error">Niektórych wiadomości nie udało się wysłać e-mailem (' . $inbox['unsent'] . '). Sprawdź je w zakładce Wiadomości.</div>';
+        }
+        $html .= '<p>Wybierz, co chcesz zmienić. Możesz edytować teksty i zdjęcia – układ strony pozostaje bez zmian.</p><div class="tiles">';
+        if ($inbox) {
+            $html .= '<a class="tile common" href="?a=messages"><strong>Wiadomości (' . $inbox['total'] . ')</strong><span>Zgłoszenia z formularza kontaktowego</span></a>';
+        }
         foreach ($pages as $slug => $name) {
             $html .= '<a class="tile" href="?a=edit&amp;page=' . rawurlencode((string) $slug) . '"><strong>' . self::e($name) . '</strong><span>Edytuj teksty i zdjęcia</span></a>';
         }
@@ -230,6 +242,29 @@ final class View
         }
 
         return $html . '</div>';
+    }
+
+    /** @param array<string, array<string, mixed>> $messages */
+    public static function messages(array $messages, string $token, int $retentionDays): string
+    {
+        $html = '<p>Wiadomości są usuwane automatycznie po ' . $retentionDays . ' dniach. Zawierają dane osobowe – usuń te, których nie potrzebujesz.</p>';
+        if (!$messages) {
+            return $html . '<p>Nie ma żadnych wiadomości.</p>';
+        }
+        foreach ($messages as $id => $message) {
+            $email = (string) ($message['email'] ?? '');
+            $phone = (string) ($message['phone'] ?? '');
+            $html .= '<article class="card message"><h3>' . self::e($message['name'] ?? '')
+                . ' <small>' . date('d.m.Y, H:i', (int) ($message['time'] ?? 0)) . '</small></h3>'
+                . (empty($message['sent']) ? '<p class="error">Nie wysłano e-mailem</p>' : '')
+                . '<p><a href="mailto:' . self::e($email) . '">' . self::e($email) . '</a>'
+                . ($phone !== '' ? ' · <a href="tel:' . self::e(preg_replace('/[^+\d]/', '', $phone)) . '">' . self::e($phone) . '</a>' : '') . '</p>'
+                . '<p>' . nl2br(self::e($message['message'] ?? '')) . '</p>'
+                . '<form method="post" action="?a=message_delete">' . self::hidden(['csrf' => $token, 'id' => $id])
+                . '<button class="danger" data-confirm="Usunąć tę wiadomość? Nie da się tego cofnąć.">Usuń</button></form></article>';
+        }
+
+        return $html;
     }
 
     /** @param array<string, \DateTimeImmutable> $versions */

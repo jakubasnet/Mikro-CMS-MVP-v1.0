@@ -1,5 +1,6 @@
 /storage/*
 !/storage/.htaccess
+!/storage/mail.example.php
 /public/uploads/*
 !/public/uploads/.htaccess
 

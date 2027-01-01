@@ -8,7 +8,7 @@ final class UserError extends \RuntimeException
 {
 }
 
-foreach (['Html', 'Text', 'Template', 'Store', 'Images', 'Auth', 'Site', 'View', 'Admin'] as $class) {
+foreach (['Html', 'Text', 'Template', 'Store', 'Images', 'Auth', 'Site', 'Mailer', 'Messages', 'ContactForm', 'View', 'Admin'] as $class) {
     require_once __DIR__ . "/$class.php";
 }
 

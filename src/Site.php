@@ -41,6 +41,8 @@ final class Site
             'idle_timeout' => 7200,
             'session_lifetime' => 28800,
             'public_csp' => "object-src 'none'; base-uri 'self'; frame-ancestors 'self'",
+            'contact_recipient' => '',
+            'messages_retention_days' => 90,
         ];
         $file = $root . '/config.php';
         $config = (is_file($file) ? require $file : []) + $defaults;
@@ -64,6 +66,32 @@ final class Site
         return new Images($this->uploads, (int) $this->config['max_upload_mb'] * 1024 * 1024);
     }
 
+    public function mailer(): Mailer
+    {
+        return new Mailer($this->storage . '/mail.php');
+    }
+
+    public function messages(): Messages
+    {
+        return new Messages($this->storage . '/messages', (int) $this->config['messages_retention_days']);
+    }
+
+    public function source(string $slug): ?string
+    {
+        return in_array($slug, $this->pages(), true) ? (string) file_get_contents("{$this->templates}/$slug.html") : null;
+    }
+
+    /** Czy podstrona (albo którakolwiek, gdy brak nazwy) ma formularz kontaktowy. */
+    public function hasForm(?string $slug = null): bool
+    {
+        foreach ($slug === null ? $this->pages() : [$slug] as $page) {
+            if (ContactForm::exists($this->source($page) ?? '')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return string[] nazwy podstron, "index" pierwsza */
     public function pages(): array
     {
@@ -81,10 +109,9 @@ final class Site
 
     public function template(string $slug): ?Template
     {
-        if (!in_array($slug, $this->pages(), true)) {
-            return null;
-        }
-        return new Template((string) file_get_contents("{$this->templates}/$slug.html"), $this->public);
+        $source = $this->source($slug);
+
+        return $source === null ? null : new Template($source, $this->public);
     }
 
     /** @return array<string, array<string, mixed>> pola danej strony albo pola wspólne */
@@ -103,7 +130,8 @@ final class Site
         return $fields;
     }
 
-    public function render(string $slug): ?string
+    /** @param array{success: bool, errors: string[], values: array<string, string>}|null $form */
+    public function render(string $slug, ?array $form = null): ?string
     {
         $template = $this->template($slug);
         if ($template === null) {
@@ -114,6 +142,6 @@ final class Site
         $values = array_filter($store->read($slug), static fn($key): bool => !$isGlobal($key), ARRAY_FILTER_USE_KEY)
             + array_filter($store->read(self::GLOBAL), $isGlobal, ARRAY_FILTER_USE_KEY);
 
-        return $template->render($values);
+        return (new ContactForm($this))->decorate($template->render($values), $slug, $form ?? ['success' => false, 'errors' => [], 'values' => []]);
     }
 }

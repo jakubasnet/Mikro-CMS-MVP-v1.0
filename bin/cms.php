@@ -42,6 +42,19 @@ try {
             echo "Odblokowano logowanie.\n";
             break;
 
+        case 'mail:test':
+            $recipient = (string) $site->config['contact_recipient'];
+            if ($recipient === '') {
+                throw new Cms\UserError('Ustaw contact_recipient w config.php.');
+            }
+            try {
+                $site->mailer()->send($recipient, 'Test formularza: ' . $site->config['site_name'], "To jest wiadomość testowa z Mikro-CMS.\n");
+            } catch (\Exception $e) {
+                throw new Cms\UserError('Nie udało się wysłać: ' . $e->getMessage());
+            }
+            echo "Wysłano wiadomość testową na $recipient.\n";
+            break;
+
         case 'check':
             $errors = 0;
             if (!extension_loaded('gd')) {
@@ -68,6 +81,21 @@ try {
                     }
                 }
                 echo "$slug.html: " . count($template->fields()) . " pól do edycji\n";
+                foreach (Cms\ContactForm::problems((string) file_get_contents("{$site->templates}/$slug.html")) as [$level, $message]) {
+                    echo "$level: $slug.html: $message\n";
+                    $errors++;
+                }
+            }
+            if ($site->hasForm()) {
+                if ($site->config['contact_recipient'] === '') {
+                    echo "uwaga: formularz: ustaw contact_recipient w config.php\n";
+                }
+                if (!$site->mailer()->isConfigured()) {
+                    echo "uwaga: formularz: brak storage/mail.php (wzór: storage/mail.example.php)\n";
+                }
+                if (!extension_loaded('openssl')) {
+                    echo "uwaga: formularz: brak rozszerzenia openssl (potrzebne do TLS/SSL)\n";
+                }
             }
             echo $errors ? "Błędy: $errors\n" : "OK\n";
             exit($errors ? 1 : 0);
@@ -79,7 +107,8 @@ try {
                 . "  user:password LOGIN   losuje nowe hasło\n"
                 . "  user:delete LOGIN\n"
                 . "  user:list\n"
-                . "  unlock                zdejmuje blokadę po nieudanych logowaniach\n";
+                . "  unlock                zdejmuje blokadę po nieudanych logowaniach\n"
+                . "  mail:test             wysyła testowy e-mail z formularza\n";
             exit($command === '' ? 0 : 1);
     }
 } catch (Cms\UserError $e) {

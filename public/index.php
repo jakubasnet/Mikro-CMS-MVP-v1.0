@@ -13,12 +13,6 @@ if (PHP_SAPI === 'cli-server') {
 
 require dirname(__DIR__) . '/src/bootstrap.php';
 
-if (!in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['GET', 'HEAD'], true)) {
-    http_response_code(405);
-    header('Allow: GET, HEAD');
-    exit;
-}
-
 // obsługa instalacji w podkatalogu, także z przekierowaniem z głównego .htaccess
 $base = PHP_SAPI === 'cli-server' ? '' : rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
 if ($base !== '' && !str_starts_with($path, $base . '/') && str_ends_with($base, '/public')) {
@@ -32,7 +26,26 @@ $slug = preg_replace('/\.(html|php)$/', '', $slug);
 $slug = $slug === '' ? 'index' : $slug;
 
 $site = Cms\Site::load(dirname(__DIR__));
-$html = $site->render($slug);
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$form = ['success' => isset($_GET['sent']), 'errors' => [], 'values' => []];
+$hasForm = $site->hasForm($slug);
+
+// POST przyjmujemy tylko z formularza kontaktowego
+if ($method === 'POST' && $hasForm && ($_POST['_cms_form'] ?? null) === 'contact') {
+    $form = (new Cms\ContactForm($site))->submit($_POST, $_SERVER, $slug);
+    if ($form['success']) {
+        // przekierowanie, aby odświeżenie strony nie wysłało wiadomości ponownie
+        header('Location: ?sent=1' . Cms\ContactForm::anchor((string) $site->source($slug)), true, 303);
+        exit;
+    }
+    http_response_code(422);
+} elseif (!in_array($method, ['GET', 'HEAD'], true)) {
+    http_response_code(405);
+    header('Allow: GET, HEAD');
+    exit;
+}
+
+$html = $site->render($slug, $form);
 
 if ($html === null) {
     http_response_code(404);
@@ -44,6 +57,9 @@ header('Content-Type: text/html; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+if ($hasForm) {
+    header('Cache-Control: no-store'); // token formularza nie może być zapisany w cache
+}
 if ($site->config['public_csp'] !== '') {
     header('Content-Security-Policy: ' . $site->config['public_csp']);
 }

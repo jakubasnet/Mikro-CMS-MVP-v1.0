@@ -182,6 +182,7 @@ final class Html
 
     /**
      * Buduje znacznik otwierający: zmienia wskazane atrybuty, usuwa data-cms*.
+     * Atrybuty data-cms-form* zostają dla ContactForm, który usuwa je przez $remove.
      *
      * @param array<string, string> $set
      * @param string[] $remove
@@ -190,7 +191,7 @@ final class Html
     {
         $out = '<' . $node->tag;
         foreach ($node->attrs as $name => $attr) {
-            if (self::isCmsAttr($name) || in_array($name, $remove, true)) {
+            if ((self::isCmsAttr($name) && !str_starts_with($name, 'data-cms-form')) || in_array($name, $remove, true)) {
                 continue;
             }
             $out .= ' ' . (array_key_exists($name, $set) ? $name . '="' . self::escape($set[$name]) . '"' : $attr['raw']);

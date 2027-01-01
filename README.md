@@ -7,14 +7,15 @@ Właściciel strony **zmienia teksty i podmienia zdjęcia w formularzach**. Nie 
 - projektant pisze zwykły HTML i oznacza edytowalne miejsca atrybutami `data-cms`
 - zdjęcia są automatycznie przycinane do wymiarów z projektu
 - historia zmian z cofaniem, panel po polsku, działa na telefonie
+- formularz kontaktowy z wysyłką SMTP i skrzynką wiadomości w panelu
 
 ## Wymagania
 
-PHP 8.2+ z rozszerzeniem **gd** (zalecane też **exif** – obraca zdjęcia z telefonu), Apache z `mod_rewrite` i `.htaccess` albo nginx, certyfikat HTTPS.
+PHP 8.2+ z rozszerzeniem **gd** (zalecane też **exif** – obraca zdjęcia z telefonu; dla formularza **openssl**), Apache z `mod_rewrite` i `.htaccess` albo nginx, certyfikat HTTPS.
 
 ## Uruchomienie lokalne
 
-Włącz w `php.ini` linie `extension=gd` i `extension=exif` (na Windows: skopiuj `php.ini-development` jako `php.ini` obok `php.exe` i ustaw też `extension_dir = "ext"`).
+Włącz w `php.ini` linie `extension=gd`, `extension=exif` i `extension=openssl` (na Windows: skopiuj `php.ini-development` jako `php.ini` obok `php.exe` i ustaw też `extension_dir = "ext"`).
 
 ```powershell
 php bin\cms.php user:create klient      # wypisze wylosowane hasło
@@ -91,6 +92,49 @@ Ograniczenia szablonów:
 - Wymiary elementów ustal w CSS (np. `aspect-ratio`, `object-fit`), aby układ nie zależał od treści.
 - Lightbox, który po załadowaniu strony sam buduje galerię, działa – ale JS nie może zakładać stałej liczby zdjęć.
 
+## Formularz kontaktowy
+
+Oznacz formularz atrybutem `data-cms-form="contact"`. Wygląd i opisy pól ustalasz w HTML, ale **nazwy pól (`name`) są stałe**:
+
+| `name` | Element | Wymagane |
+|---|---|---|
+| `name` | `input` | tak |
+| `email` | `input type="email"` | tak |
+| `phone` | `input type="tel"` | nie (można pominąć) |
+| `message` | `textarea` | tak |
+| `consent` | `input type="checkbox"` | tak |
+
+```html
+<p data-cms-form-success data-cms="contact.success" hidden>Dziękujemy!</p>
+<form id="formularz" data-cms-form="contact">
+  <p data-cms-form-error hidden></p>
+  <label>Imię<input type="text" name="name"></label>
+  <label>E-mail<input type="email" name="email"></label>
+  <label>Telefon<input type="tel" name="phone"></label>
+  <label>Wiadomość<textarea name="message"></textarea></label>
+  <label><input type="checkbox" name="consent" value="1">
+    <span data-cms="contact.consent">Treść zgody</span></label>
+  <button type="submit" data-cms="contact.button">Wyślij</button>
+</form>
+```
+
+- `method`, `action`, ukryte zabezpieczenia i limity długości CMS dodaje sam.
+- `data-cms-form-success` i `data-cms-form-error` wskazują miejsca na komunikaty (bez nich CMS doda własne). Jeśli CSS ustawia im `display`, dodaj regułę `[hidden] { display: none; }`.
+- `id` formularza sprawia, że po wysłaniu strona przewinie się do niego.
+
+### Konfiguracja wysyłki
+
+1. W `config.php` ustaw `contact_recipient` (adres właściciela).
+2. Skopiuj `storage/mail.example.php` jako `storage/mail.php` i wpisz dane skrzynki SMTP. Plik jest ignorowany przez git i niedostępny przez WWW.
+3. `php bin/cms.php mail:test` wyśle wiadomość próbną.
+
+Nadawcą (`from`) jest Twoja skrzynka, a adres osoby piszącej trafia do „Odpowiedz do”. Dla dostarczalności ustaw w domenie SPF i DKIM.
+
+### Wiadomości i RODO
+
+Każde zgłoszenie jest zapisywane w `storage/messages/` i widoczne w panelu (**Wiadomości**), także gdy wysyłka się nie uda. Kopie starsze niż `messages_retention_days` (domyślnie 90) są usuwane przy kolejnym zgłoszeniu lub wejściu do panelu – bez ruchu na stronie pozostają na dysku do tego czasu.
+Właściciel strony jest administratorem danych: treść zgody i politykę prywatności trzeba dopasować do jego firmy. Przykładowy tekst zgody nie jest poradą prawną.
+
 ## Instrukcja dla właściciela strony
 
 1. Wejdź na `twojastrona.pl/admin/` i zaloguj się.
@@ -98,6 +142,7 @@ Ograniczenia szablonów:
 3. **Teksty**: popraw i kliknij **Zapisz zmiany**. W dłuższych opisach: pusta linia = nowy akapit, `- ` na początku = lista.
 4. **Zdjęcia**: wybierz plik (JPG, PNG, WebP), wskaż co ma zostać w kadrze, kliknij **Zapisz**.
 5. Coś poszło nie tak? Zakładka **Cofnij zmiany**.
+6. Zgłoszenia z formularza znajdziesz w kafelku **Wiadomości**.
 
 ## Wdrożenie
 
@@ -106,7 +151,8 @@ Ograniczenia szablonów:
 3. Katalogi `storage/` i `public/uploads/` muszą być zapisywalne przez PHP.
 4. Włącz HTTPS i odkomentuj przekierowanie w `public/.htaccess`.
 5. Konto: przez SSH (`php bin/cms.php user:create klient`) albo utwórz je lokalnie i wgraj `storage/users.json`.
-6. Sprawdź w przeglądarce, że `/storage/users.json` i `/config.php` **nie** pokazują zawartości.
+6. Formularz: ustaw `contact_recipient`, utwórz `storage/mail.php` i wyślij test.
+7. Sprawdź w przeglądarce, że `/storage/users.json` i `/config.php` **nie** pokazują zawartości.
 
 nginx (katalog `root` wskazuje na `public/`):
 
@@ -127,7 +173,7 @@ location ~ ^/(index\.php|admin/index\.php)$ {
 location ~ \.php$ { return 404; }
 ```
 
-**Kopia zapasowa:** `storage/content/`, `storage/users.json`, `public/uploads/` (oraz `templates/` i `public/assets/`).
+**Kopia zapasowa:** `storage/content/`, `storage/users.json`, `storage/mail.php`, `public/uploads/` (oraz `templates/` i `public/assets/`). `storage/messages/` zawiera dane osobowe – jeśli je kopiujesz, objmij kopie tym samym okresem przechowywania.
 
 ## Zabezpieczenia
 
@@ -141,8 +187,10 @@ location ~ \.php$ { return 404; }
 | Path traversal / dostęp do plików | nazwy stron z listy szablonów, dane poza katalogiem publicznym |
 | SQL injection | brak bazy danych |
 | Clickjacking | `X-Frame-Options`, `frame-ancestors` |
+| Spam z formularza | pole-pułapka, podpisany znacznik czasu (min. 3 s), 5 wiadomości / godz. na IP i 100 / dobę łącznie |
+| Wysyłanie formularza z obcych stron, wstrzykiwanie nagłówków e-mail | sprawdzanie `Origin`, pola jednoliniowe bez znaków nowej linii, zwykły tekst w e-mailu |
 
-Nie obejmuje: 2FA, ochrony przed DDoS ani formularzy kontaktowych (CMS ich nie obsługuje; dodając własny, zabezpiecz go osobno). Aktualizuj PHP na hostingu. Po zablokowaniu logowania: `php bin/cms.php unlock`.
+Nie obejmuje: 2FA ani ochrony przed DDoS. Filtry antyspamowe zatrzymują proste boty; przy uporczywym spamie potrzebna będzie CAPTCHA. Aktualizuj PHP na hostingu oraz PHPMailer w `src/vendor/phpmailer/` (dołączona wersja 7.5.3, licencja LGPL 2.1). Po zablokowaniu logowania: `php bin/cms.php unlock`.
 
 Za proxy kończącym HTTPS (np. niektóre konfiguracje CDN) PHP może nie widzieć HTTPS i panel odmówi dostępu – skonfiguruj serwer tak, by ustawiał `HTTPS=on`.
 
