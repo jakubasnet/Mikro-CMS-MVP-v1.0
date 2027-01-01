@@ -2,3 +2,14 @@
 !/storage/.htaccess
 /public/uploads/*
 !/public/uploads/.htaccess
+
+# pliki systemu i edytorów
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# logi tworzone przez niektóre hostingi
+error_log
+*.log
