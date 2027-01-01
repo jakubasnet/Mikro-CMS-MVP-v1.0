@@ -1,0 +1,15 @@
+# W tym katalogu są tylko zdjęcia – nic nie może się tu wykonać.
+Options -Indexes -ExecCGI
+
+<FilesMatch ".*">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^[a-f0-9]{32}\.(webp|jpg|png)$">
+    Require all granted
+    SetHandler default-handler
+</FilesMatch>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Security-Policy "default-src 'none'"
+</IfModule>

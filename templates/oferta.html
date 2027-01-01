@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pl" data-cms-page="Oferta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-cms="seo.title" data-cms-label="Tytuł karty przeglądarki" data-cms-max="70">Oferta – Studio Przykład</title>
+  <meta name="description" content="Zakres usług i przykładowe ceny." data-cms-content="seo.description" data-cms-label="Opis strony" data-cms-max="160">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./" data-cms="global.brand" data-cms-label="Nazwa firmy" data-cms-max="30">Studio Przykład</a>
+    <nav>
+      <a href="./">Start</a>
+      <a href="oferta.html">Oferta</a>
+      <a href="kontakt.html">Kontakt</a>
+    </nav>
+  </header>
+
+  <section class="wrap" data-cms-section="Oferta">
+    <h1 data-cms="offer.title" data-cms-label="Nagłówek" data-cms-max="50">Nasza oferta</h1>
+    <div data-cms-rich="offer.body" data-cms-label="Opis usług" data-cms-max="3000">
+      <p><strong>Łazienki pod klucz</strong> – od projektu po biały montaż.</p>
+      <p><strong>Malowanie i gładzie</strong> – szybko i bez pyłu.</p>
+      <p><strong>Podłogi</strong> – panele, deska, płytki.</p>
+    </div>
+  </section>
+
+  <section class="wrap" data-cms-section="Zdjęcia">
+    <h2 data-cms="offer.gallery_title" data-cms-label="Nagłówek nad zdjęciami" data-cms-max="50">Jak pracujemy</h2>
+    <!-- data-cms-max-items pozwala właścicielowi dodawać i usuwać zdjęcia -->
+    <ul class="grid" data-cms-gallery="offer.gallery" data-cms-label="Zdjęcia z prac" data-cms-size="600x450" data-cms-min-items="1" data-cms-max-items="9">
+      <li><img src="assets/img/work1.svg" alt="Układanie płytek"></li>
+      <li><img src="assets/img/work2.svg" alt="Malowanie ścian"></li>
+    </ul>
+  </section>
+
+  <footer data-cms-section="Stopka">
+    <p>
+      <a href="tel:+48600100200" data-cms="global.phone" data-cms-label="Telefon">+48 600 100 200</a> ·
+      <a href="mailto:biuro@example.com" data-cms="global.email" data-cms-label="E-mail">biuro@example.com</a>
+    </p>
+    <p data-cms="global.footer" data-cms-label="Tekst w stopce" data-cms-max="100">© Studio Przykład. Wszelkie prawa zastrzeżone.</p>
+  </footer>
+</body>
+</html>

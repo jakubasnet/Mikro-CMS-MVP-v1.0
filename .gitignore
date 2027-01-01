@@ -1,0 +1,4 @@
+/storage/*
+!/storage/.htaccess
+/public/uploads/*
+!/public/uploads/.htaccess

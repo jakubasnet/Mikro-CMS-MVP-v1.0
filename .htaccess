@@ -1,0 +1,15 @@
+# Użyj TYLKO gdy hosting nie pozwala ustawić katalogu domeny na "public".
+# Wszystko jest wtedy przekierowywane do public/, a reszta pozostaje niedostępna.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^admin$ admin/ [R=302,L]
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# bez mod_rewrite nie da się bezpiecznie udostępnić strony z tego katalogu
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
